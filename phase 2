@@ -1,0 +1,93 @@
+# # Import Libraries
+
+import pandas as pd
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+
+# # Load Cleaned Data
+
+df = pd.read_csv("cleaned.csv")  # data after cleaning
+
+
+# # One-Hot Encoding (Text → Numbers)
+
+df = pd.get_dummies(df, columns=["Neighborhood", "House Style"])
+# convert text columns into numeric columns
+
+
+# # Ordinal Encoding (Quality → Numbers)
+
+quality_map = {"Po":1, "Fa":2, "TA":3, "Gd":4, "Ex":5}
+df["Exter Qual"] = df["Exter Qual"].map(quality_map)
+# convert quality levels into numbers
+
+
+# # Feature Engineering (Create New Features)
+
+df["price_per_sqft"] = df["SalePrice"] / df["Gr Liv Area"].replace(0, 1)
+# price per square foot (avoid divide by zero)
+
+df["total_area"] = df["Gr Liv Area"] + df["Total Bsmt SF"]
+# total house area
+
+df["quality_area"] = df["Overall Qual"] * df["Gr Liv Area"]
+# interaction between quality and size
+
+
+# # Before Log (Check Distribution)
+
+sns.histplot(df["SalePrice"])
+plt.title("Before Log")
+plt.show()
+
+
+# # Log Transformation
+
+df["SalePrice_log"] = np.log1p(df["SalePrice"])
+# reduce skewness (make data more normal)
+
+
+# # After Log
+
+sns.histplot(df["SalePrice_log"])
+plt.title("After Log")
+plt.show()
+
+
+# # Binning (Group Values)
+
+df["house_age"] = 2024 - df["Year Built"]
+
+df["age_group"] = pd.cut(df["house_age"],
+                        bins=[0, 20, 50, 100],
+                        labels=["New", "Recent", "Old"])
+# group houses by age
+
+
+# # Scaling (Normalize Values)
+
+scaler = StandardScaler()
+df[["Gr Liv Area", "Total Bsmt SF"]] = scaler.fit_transform(
+    df[["Gr Liv Area", "Total Bsmt SF"]]
+)
+# make values on same scale
+
+
+# # Remove Highly Correlated Features
+
+corr_matrix = df.select_dtypes(include=np.number).corr().abs()
+
+upper = corr_matrix.where(np.triu(np.ones(corr_matrix.shape), k=1).astype(bool))
+
+to_drop = [col for col in upper.columns if any(upper[col] > 0.95)]
+
+df = df.drop(columns=to_drop)
+# remove duplicate information (very similar columns)
+
+
+# # Final Check
+
+print(df.head())

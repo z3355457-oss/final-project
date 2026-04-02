@@ -1,0 +1,95 @@
+# # Import Libraries
+
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# # Load Data
+
+df = pd.read_csv(r"C:\Users\acer46\Desktop\Project\Data\Cleaned\AmesHousing.csv")
+
+# show first rows
+print("First 5 rows:")
+print(df.head())
+
+# show shape
+print("\nShape:")
+print(df.shape)
+
+# show info
+print("\nInfo:")
+print(df.info())
+
+
+
+print("\nMissing values per column:")
+print(df.isnull().sum())
+
+print("\nTotal missing values:")
+print(df.isnull().sum().sum())
+
+
+
+print("\nDuplicate rows:")
+print(df.duplicated().sum())
+
+
+
+sns.boxplot(x=df["SalePrice"])
+plt.title("SalePrice Boxplot")
+plt.show()
+
+
+# # Cleaning Function
+
+def clean_data(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+
+    # Fix data types
+    df["Year Built"] = df["Year Built"].astype(int)
+    df["Overall Qual"] = df["Overall Qual"].astype(int)
+
+    # Missing values
+    num_cols = df.select_dtypes(include=np.number).columns
+    df[num_cols] = df[num_cols].fillna(df[num_cols].median())
+
+    cat_cols = df.select_dtypes(include="object").columns
+    for col in cat_cols:
+        df[col] = df[col].fillna(df[col].mode()[0])
+
+    # Remove duplicates
+    df = df.drop_duplicates()
+
+    # Outliers (cap using quantile)
+    upper = df["SalePrice"].quantile(0.99)
+    lower = df["SalePrice"].quantile(0.01)
+
+    df["SalePrice"] = np.where(df["SalePrice"] > upper, upper, df["SalePrice"])
+    df["SalePrice"] = np.where(df["SalePrice"] < lower, lower, df["SalePrice"])
+
+    return df
+
+
+# # Apply Cleaning
+
+dfc = clean_data(df)
+
+
+
+print("\nChecks:")
+
+# check 1: no missing
+print("Missing after cleaning:", dfc.isnull().sum().sum())
+
+# check 2: all positive
+print("SalePrice > 0:", (dfc["SalePrice"] > 0).all())
+
+# check 3: shape
+print("Final shape:", dfc.shape)
+
+
+# # Save cleaned data
+
+dfc.to_csv("cleaned.csv", index=False)
+print("Saved cleaned.csv successfully")

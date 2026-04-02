@@ -1,0 +1,122 @@
+ # # Import Libraries
+
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+
+# # Run Phase 2 (Load Prepared Data)
+
+%run phase 2.ipynb
+# this loads the cleaned + engineered data
+
+
+# # EDA (Exploratory Data Analysis)
+
+
+# # Histogram (Distribution)
+
+sns.histplot(df["SalePrice"])
+plt.title("SalePrice Distribution")
+plt.xlabel("SalePrice")
+plt.ylabel("Count")
+plt.show()
+# shows how prices are distributed
+
+
+# # Histogram (Living Area)
+
+sns.histplot(df["Gr Liv Area"])
+plt.title("Gr Liv Area Distribution")
+plt.show()
+# shows house size distribution
+
+
+# # Histogram (Basement)
+
+sns.histplot(df["Total Bsmt SF"])
+plt.title("Total Bsmt SF Distribution")
+plt.show()
+# shows basement size distribution
+
+
+# # Scatter Plot (Relationship)
+
+sns.scatterplot(x="Gr Liv Area", y="SalePrice", hue="Overall Qual", data=df)
+plt.title("SalePrice vs Gr Liv Area")
+plt.show()
+# relationship between size and price
+
+
+# # Boxplot (Comparison)
+
+sns.boxplot(x="Overall Qual", y="SalePrice", data=df)
+plt.title("SalePrice vs Overall Qual")
+plt.show()
+# compare price across quality levels
+
+
+
+corr = df.select_dtypes(include="number").corr()
+top10 = corr["SalePrice"].abs().sort_values(ascending=False).head(10).index
+
+sns.heatmap(df[top10].corr(), annot=True, fmt=".2f", cmap="coolwarm")
+plt.title("Top 10 Correlated Features")
+plt.show()
+# shows strongest relationships WITH numbers
+
+
+# # GroupBy (Average)
+
+group = df.groupby("Overall Qual")["SalePrice"].mean()
+print(group)
+# average price per quality
+
+
+# # ======================
+# # MATH SECTION
+# # ======================
+
+
+saleprice = df["SalePrice"].values
+
+
+# # Mean & Std
+
+mean = np.sum(saleprice) / len(saleprice)
+std = np.sqrt(np.sum((saleprice - mean)**2) / len(saleprice))
+
+print("Mean:", mean)
+print("Std:", std)
+# mean = average
+# std = spread of data
+
+
+# # Z-score
+
+z = (saleprice - mean) / std
+print("First 5 z-scores:", z[:5])
+# how far value from mean
+
+
+# # Cosine Similarity
+
+num_df = df.select_dtypes(include=np.number)
+
+high = num_df.loc[df["SalePrice"].idxmax()].values
+low = num_df.loc[df["SalePrice"].idxmin()].values
+
+cosine = np.dot(high, low) / (np.linalg.norm(high) * np.linalg.norm(low))
+print("Cosine similarity:", cosine)
+# similarity between highest and lowest house
+
+
+# # Probability
+
+threshold = df["SalePrice"].median()
+high_quality = df[df["Overall Qual"] >= 4]
+
+prob = len(high_quality[high_quality["SalePrice"] > threshold]) / len(high_quality)
+print("Probability:", prob)
+# probability high quality house > median price
